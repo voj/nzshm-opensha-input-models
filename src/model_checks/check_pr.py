@@ -11,7 +11,7 @@ import os
 import sys
 
 from .common import Report, load_configs, model_type, run_validation
-from .rules import check_changes, git
+from .rules import changed_models, check_changes, git
 
 
 def changes(repo, base):
@@ -46,14 +46,18 @@ def main():
 
     configs = load_configs(a.rules)
     all_paths = [p for p in git(repo, "ls-files", "-z", "models").decode().split("\0") if p]
-    new_metas = check_changes(
-        r, repo, a.base, configs, changes(repo, a.base), all_paths, immutable,
+    diff = changes(repo, a.base)
+    metas = check_changes(
+        r, repo, configs, diff, all_paths, immutable,
         allow_non_model=os.environ.get("ALLOW_NON_MODEL_CHANGES") == "true",
     )
+    changed, unmapped = changed_models(repo, diff, all_paths)
+    for path in unmapped:
+        r.warn(f"{path}: changed, but no meta file lists it; not validated")
 
-    # run validation only if everything else passed
+    # validate added and changed models, only if everything else passed
     if not r.errors:
-        for path in new_metas:
+        for path in dict.fromkeys(metas + changed):
             if not run_validation(r, repo, path, configs[model_type(path)], a.jar):
                 break
 

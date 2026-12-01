@@ -6,18 +6,15 @@ from model_checks import common
 from model_checks.common import (
     Report,
     bom,
-    check_bom,
-    check_replaced_by,
     file_entries,
     file_path,
     load_configs,
     model_type,
     sha256,
     strip_bom,
-    validate_meta,
 )
 
-from .conftest import PROJECT, fault_meta
+from .conftest import PROJECT
 
 
 @pytest.fixture
@@ -67,85 +64,8 @@ def test_sha256(tmp_path):
 
 def test_load_configs_has_all_model_folders(configs):
     assert set(configs) == {p.name for p in (PROJECT / "models").iterdir() if p.is_dir()}
-    for cfg in configs.values():
-        assert "properties" in cfg["_common"] and "_specific" in cfg
-
-
-SHA = "0" * 64
-
-
-def valid_fault():
-    return fault_meta("m", [{"path": "m.csv", "sha256": SHA}])
-
-
-def test_valid_meta(configs, report):
-    validate_meta(report, "p", valid_fault(), configs["faultModels"])
-    assert report.errors == []
-
-
-@pytest.mark.parametrize("date", ["2026", "2026-01", "2026-12-31"])
-def test_partial_dates_ok(configs, report, date):
-    validate_meta(report, "p", {**valid_fault(), "date": date}, configs["faultModels"])
-    assert report.errors == []
-
-
-@pytest.mark.parametrize("date", ["26", "2026-13", "2026-1", "2026-01-32", "2026/01", "Nov 2026"])
-def test_bad_dates(configs, report, date):
-    validate_meta(report, "p", {**valid_fault(), "date": date}, configs["faultModels"])
-    assert any("date" in e for e in report.errors)
-
-
-@pytest.mark.parametrize("change, fragment", [
-    ({"files": []}, "files"),
-    ({"files": [{"path": "a.csv"}]}, "sha256"),
-    ({"files": [{"path": "a.csv", "sha256": "ABC"}]}, "sha256"),
-    ({"files": [{"path": "/abs.csv", "sha256": SHA}]}, "path"),
-    ({"files": [{"path": "../up.csv", "sha256": SHA}]}, "path"),
-    ({"files": [{"path": "a.csv", "sha256": SHA, "x": 1}]}, "files/0"),
-    ({"owner": ""}, "owner"),
-    ({"partition": "NOPE"}, "partition"),
-    ({"crustal": "yes"}, "crustal"),
-    ({"extra": 1}, "unknown field 'extra'"),
-    ({"deprecated": {"date": "2026"}}, "reason"),
-    ({"deprecated": {"date": "2026", "reason": "r", "x": 1}}, "deprecated"),
-])
-def test_invalid_meta(configs, report, change, fragment):
-    validate_meta(report, "p", {**valid_fault(), **change}, configs["faultModels"])
-    assert any(fragment in e for e in report.errors), report.errors
-
-
-def test_missing_required(configs, report):
-    meta = valid_fault()
-    del meta["provenance"]
-    del meta["modelName"]
-    validate_meta(report, "p", meta, configs["faultModels"])
-    assert any("provenance" in e for e in report.errors)
-    assert any("modelName" in e for e in report.errors)
-
-
-def test_deformation_specific_field(configs, report):
-    meta = {k: v for k, v in valid_fault().items() if k not in ("modelName", "crustal", "partition")}
-    validate_meta(report, "p", meta, configs["deformationModels"])
-    assert any("compatibility" in e for e in report.errors)
-
-
-def test_deprecated_valid(configs, report):
-    meta = {**valid_fault(), "deprecated": {"date": "2026-11", "reason": "old"}}
-    validate_meta(report, "p", meta, configs["faultModels"])
-    assert report.errors == []
-
-
-def test_replaced_by(tmp_path, report):
-    (tmp_path / "models").mkdir()
-    (tmp_path / "models/new.meta.json").write_text("{}")
-    ok = {"deprecated": {"date": "2026", "reason": "r", "replacedBy": "models/new.meta.json"}}
-    check_replaced_by(report, tmp_path, "p", ok)
-    check_replaced_by(report, tmp_path, "p", {})
-    check_replaced_by(report, tmp_path, "p", {"deprecated": "bad"})
-    assert report.errors == []
-    for rb in ("models/missing.meta.json", "models/new.csv"):
-        check_replaced_by(report, tmp_path, "p", {"deprecated": {"replacedBy": rb}})
-    assert len(report.errors) == 2
+    for name, cfg in configs.items():
+        assert cfg["path"] == name and "validation" in cfg
 
 
 @pytest.mark.parametrize("prefix, name", [
@@ -165,14 +85,6 @@ def test_bom_detection(tmp_path, prefix, name):
 def test_bom_empty_file(tmp_path):
     (tmp_path / "f").write_bytes(b"")
     assert bom(tmp_path / "f") is None
-
-
-def test_check_bom(tmp_path, report):
-    (tmp_path / "ok").write_bytes(b"a")
-    (tmp_path / "bad").write_bytes(b"\xef\xbb\xbfa")
-    check_bom(report, "ok", tmp_path)
-    check_bom(report, "bad", tmp_path)
-    assert report.errors == ["bad: starts with a UTF-8 byte order mark (BOM); remove it"]
 
 
 def test_strip_bom(tmp_path, report):

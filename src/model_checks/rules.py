@@ -1,22 +1,18 @@
 """The repo rules, applied to a list of changes against a base ref.
 
-Shared by check-pr (committed changes of a PR) and new-models (working tree).
+Shared by check-pr (committed changes of a PR) and new-models (working tree). These rules are
+about which files may be added or changed; the content of models (including meta files and
+checksums) is validated by the nzshm-opensha jar.
 """
-import json
 import subprocess
 from pathlib import Path
 
 from .common import (
     META_SUFFIX,
-    MUTABLE_META_FIELDS,
-    check_bom,
-    check_replaced_by,
     file_entries,
     file_path,
     load_json,
     model_type,
-    sha256,
-    validate_meta,
 )
 
 
@@ -24,20 +20,26 @@ def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True).stdout
 
 
-def check_changes(r, repo, base, configs, changes, all_paths, immutable, allow_non_model=False):
-    """Apply all rules except the jar validation. Returns the new meta files.
+def meta_listings(repo, all_paths):
+    """Yield (meta file, [listed files], error) for every meta file; all paths repo-relative."""
+    for path in sorted(p for p in all_paths if p.endswith(META_SUFFIX)):
+        try:
+            meta = load_json(Path(repo, path))
+        except ValueError as e:  # bad JSON or bad encoding
+            yield path, [], e
+            continue
+        yield path, [file_path(path, entry["path"]) for entry in file_entries(meta)], None
+
+
+def check_changes(r, repo, configs, changes, all_paths, immutable, allow_non_model=False):
+    """Apply the file rules. Returns the added and modified meta files (to be validated by the jar).
 
     changes:   [(status, path, detail)], status "A" (added), "M" (content modified),
                anything else is a disallowed change (deleted, mode change, ...); detail for messages
-    all_paths: every file under models/ in the checked tree (for case collisions)
+    all_paths: every file under models/ in the checked tree (for collisions and file listings)
     immutable: callback for changes to existing data (error, or warning when overridden)
     """
-    # every direct child of models/ needs a config
-    for child in sorted(p.name for p in Path(repo, "models").iterdir() if p.is_dir()):
-        if child not in configs:
-            r.err(f"models/{child}: no config in config/models/")
-
-    added, modified_meta = [], []
+    added, metas = [], []
     for status, path, detail in changes:
         if not path.startswith("models/"):
             if not allow_non_model:
@@ -48,60 +50,65 @@ def check_changes(r, repo, base, configs, changes, all_paths, immutable, allow_n
             continue
         if status == "A":
             added.append(path)
-        elif status == "M" and path.endswith(META_SUFFIX):
-            modified_meta.append(path)
         else:
             immutable(f"{path}: existing files under models/ are immutable ({detail})")
+        if status in ("A", "M") and path.endswith(META_SUFFIX):
+            metas.append(path)
 
-    # case-insensitive collisions
+    # case-insensitive collisions of new files with any file or folder (existing ones first,
+    # so the new path is the one reported)
     added_set = set(added)
     seen = {}
-    for p in sorted(all_paths):
-        other = seen.setdefault(p.lower(), p)
-        if other != p and (p in added_set or other in added_set):
-            r.err(f"{p}: collides with {other} on case-insensitive filesystems")
+    for p in sorted(set(all_paths) | added_set, key=lambda p: (p in added_set, p)):
+        parts = p.split("/")
+        for i in range(1, len(parts) + 1):
+            prefix = "/".join(parts[:i])
+            other = seen.setdefault(prefix.lower(), prefix)
+            if other != prefix and p in added_set:
+                r.err(f"{p}: {prefix} collides with {other} on case-insensitive filesystems")
+                break
 
-    # no byte order marks in new files or changed meta files
-    for path in added + modified_meta:
-        check_bom(r, path, repo)
-
-    # modified meta: only mutable fields may change
-    for path in modified_meta:
-        try:
-            old = json.loads(git(repo, "show", f"{base}:{path}"))
-            new = load_json(Path(repo, path))
-        except json.JSONDecodeError as e:
-            r.err(f"{path}: invalid JSON: {e}")
-            continue
-        for k in sorted((set(old) | set(new)) - MUTABLE_META_FIELDS):
-            if old.get(k) != new.get(k):
-                immutable(f"{path}: field '{k}' is immutable")
-        validate_meta(r, path, new, configs[model_type(path)])
-        check_replaced_by(r, repo, path, new)
-
-    # new models
-    new_metas = [p for p in added if p.endswith(META_SUFFIX)]
-    claimed = {}
-    for path in new_metas:
-        try:
-            meta = load_json(Path(repo, path))
-        except json.JSONDecodeError as e:
-            r.err(f"{path}: invalid JSON: {e}")
-            continue
-        validate_meta(r, path, meta, configs[model_type(path)])
-        check_replaced_by(r, repo, path, meta)
-        for entry in file_entries(meta):
-            fp = file_path(path, entry["path"])
-            if fp in claimed:
-                r.err(f"{path}: {fp} already listed by {claimed[fp]}")
-            claimed[fp] = path
-            if fp not in added_set:
-                r.err(f"{path}: listed file {fp} is not new (exists in {base}) or not found")
-            elif sha256(Path(repo, fp)) != entry.get("sha256"):
-                r.err(f"{path}: sha256 mismatch for {fp}")
+    # file lists of all metas: listed files exist and belong to one meta only
+    existing = set(all_paths)
+    listed_by = {}
+    for path, files, error in meta_listings(repo, all_paths):
+        if error:
+            r.err(f"{path}: invalid JSON: {error}")
+        for fp in files:
+            if fp not in existing:
+                r.err(f"{path}: listed file {fp} not found")
+            other = listed_by.setdefault(fp, path)
+            if other != path:
+                r.err(f"{path}: listed file {fp} is also listed by {other}")
 
     for path in added:
-        if not path.endswith(META_SUFFIX) and path not in claimed:
-            r.err(f"{path}: not listed in any new meta file")
+        if not path.endswith(META_SUFFIX) and path not in listed_by:
+            r.err(f"{path}: not listed in any meta file")
 
-    return new_metas
+    return metas
+
+
+def changed_models(repo, changes, all_paths):
+    """Meta files of models with changed or deleted files (not added ones).
+
+    A changed meta file is its own model. A changed data file belongs to the meta file that lists it,
+    or else to its sidecar <file>.meta.json (convention of older models without a files list).
+    Returns (meta files that still exist, changed paths that belong to no model).
+    """
+    metas = {p for p in all_paths if p.endswith(META_SUFFIX)}
+    owner = {fp: m for m, files, _ in meta_listings(repo, all_paths) for fp in files}
+
+    found, unmapped = set(), []
+    for status, path, _ in changes:
+        if status == "A" or not path.startswith("models/"):
+            continue
+        if path.endswith(META_SUFFIX):
+            if path in metas:  # deleted meta files can't be validated
+                found.add(path)
+            continue
+        m = owner.get(path) or (path + META_SUFFIX if path + META_SUFFIX in metas else None)
+        if m:
+            found.add(m)
+        else:
+            unmapped.append(path)
+    return sorted(found), unmapped

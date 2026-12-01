@@ -49,18 +49,6 @@ def test_ignored_files_skipped(repo, monkeypatch, capsys):
     assert run(repo, monkeypatch, *LOCAL) == 0, errors(capsys)
 
 
-def test_check_mode(repo, monkeypatch, capsys):
-    m = repo.add_model("new", with_sha=False)
-    before = (repo.path / m).read_bytes()
-    assert run(repo, monkeypatch, *LOCAL, "--check") == 1
-    assert (repo.path / m).read_bytes() == before
-    assert any("sha256 missing" in e for e in errors(capsys))
-
-
-def test_check_and_strip_bom_exclusive(repo, monkeypatch):
-    assert run(repo, monkeypatch, *LOCAL, "--check", "--strip-bom") == 2
-
-
 @pytest.mark.parametrize("action, detail", [
     ("modify", "content changed"),
     ("delete", "deleted"),
@@ -75,38 +63,30 @@ def test_existing_files_immutable(repo, monkeypatch, capsys, action, detail):
     else:
         os.chmod(f, 0o755)
     assert run(repo, monkeypatch, *LOCAL) == 1
-    assert errors(capsys) == [
+    assert (
         f"ERROR: models/faultModels/existing.csv: existing files under models/ are immutable ({detail})"
-    ]
+    ) in errors(capsys)
 
 
-def test_meta_change_rules(repo, monkeypatch, capsys):
+def test_meta_files_are_immutable(repo, monkeypatch, capsys):
     m = "models/faultModels/existing.meta.json"
     data = repo.read_json(m)
     data["owner"] = "new owner"
     repo.write_json(m, data)
-    assert run(repo, monkeypatch, *LOCAL) == 0, errors(capsys)
-
-    data["name"] = "renamed"
-    repo.write_json(m, data)
     assert run(repo, monkeypatch, *LOCAL) == 1
-    assert any("field 'name' is immutable" in e for e in errors(capsys))
+    assert errors(capsys) == [f"ERROR: {m}: existing files under models/ are immutable (content changed)"]
 
 
 def test_unlisted_new_file(repo, monkeypatch, capsys):
     repo.write("models/deformationModels/stray.csv", "s\n")
     assert run(repo, monkeypatch, *LOCAL) == 1
-    assert errors(capsys) == ["ERROR: models/deformationModels/stray.csv: not listed in any new meta file"]
+    assert errors(capsys) == ["ERROR: models/deformationModels/stray.csv: not listed in any meta file"]
 
 
 def test_bom(repo, monkeypatch, capsys):
     repo.add_model("new", files={"new.csv": b"\xef\xbb\xbfa\n"}, with_sha=False)
-    assert run(repo, monkeypatch, *LOCAL) == 1
-    assert any("BOM" in e for e in errors(capsys))
-
     assert run(repo, monkeypatch, *LOCAL, "--strip-bom") == 0, errors(capsys)
     assert (repo.path / "models/faultModels/new.csv").read_bytes() == b"a\n"
-    assert run(repo, monkeypatch, *LOCAL, "--check") == 0, errors(capsys)
 
 
 def test_validation(repo, monkeypatch, capsys, jar):
@@ -173,3 +153,29 @@ def test_default_base_without_origin_head(repo, clone, monkeypatch, capsys):
     from .conftest import Repo
     assert run(Repo(clone), monkeypatch, "--no-fetch", cwd=clone) == 0
     assert "comparing against origin/main" in capsys.readouterr().out
+
+
+def test_modify_models(repo, monkeypatch, capsys, jar):
+    repo.set_validation("faultModels", VALIDATE)
+    repo.write("models/faultModels/existing.csv", "changed\n")
+    assert run(repo, monkeypatch, *LOCAL, "--jar", jar) == 1
+    assert "running:" not in capsys.readouterr().out
+
+    assert run(repo, monkeypatch, *LOCAL, "--jar", jar, "--modify-models") == 0, errors(capsys)
+    out = capsys.readouterr().out
+    assert "(allowed by --modify-models)" in out
+    assert "changed models:\n  models/faultModels/existing.meta.json" in out
+    assert "running:" in out
+    # checksum of the changed file was updated in its meta file
+    entry = repo.read_json("models/faultModels/existing.meta.json")["files"][0]
+    assert entry["sha256"] == sha256(repo.path / "models/faultModels/existing.csv")
+
+
+def test_modify_models_validation_failure(repo, monkeypatch, capsys, jar):
+    repo.set_validation("faultModels", VALIDATE)
+    m = "models/faultModels/existing.meta.json"
+    data = repo.read_json(m)
+    data["crustal"] = False
+    repo.write_json(m, data)
+    assert run(repo, monkeypatch, *LOCAL, "--jar", jar, "--modify-models") == 1
+    assert errors(capsys) == [f"ERROR: {m}: validation failed"]

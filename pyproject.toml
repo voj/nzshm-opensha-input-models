@@ -3,7 +3,7 @@ name = "nzshm-model-checks"
 version = "0.1.0"
 description = "Checks for the immutable NZSHM input model collection"
 requires-python = ">=3.12"
-dependencies = ["jsonschema>=4.18,<5"]
+dependencies = []
 
 [project.scripts]
 check-pr = "model_checks.check_pr:main"

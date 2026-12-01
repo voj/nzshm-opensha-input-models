@@ -1,4 +1,7 @@
-"""Shared helpers: configs, schemas, checksums, validation command."""
+"""Shared helpers: configs, file listings, BOMs, checksums, validation command.
+
+The content of meta files and model files is validated by the nzshm-opensha jar, not here.
+"""
 import hashlib
 import json
 import os
@@ -6,10 +9,7 @@ import posixpath
 import subprocess
 from pathlib import Path
 
-import jsonschema
-
 META_SUFFIX = ".meta.json"
-MUTABLE_META_FIELDS = {"owner", "deprecated"}
 
 
 class Report:
@@ -31,18 +31,16 @@ class Report:
 
 
 def load_json(path):
-    with open(path, encoding="utf-8") as f:
+    # utf-8-sig: a BOM is not rejected here, that is up to the jar
+    with open(path, encoding="utf-8-sig") as f:
         return json.load(f)
 
 
 def load_configs(rules):
-    """Model type configs keyed by folder name, with their schemas attached."""
-    common = load_json(Path(rules, "config", "schema", "meta.schema.json"))
+    """Model type configs (config/models/*.json) keyed by folder name."""
     configs = {}
     for p in sorted(Path(rules, "config", "models").glob("*.json")):
         cfg = load_json(p)
-        cfg["_common"] = common
-        cfg["_specific"] = load_json(Path(rules, cfg["metaSchema"]))
         configs[cfg["path"]] = cfg
     return configs
 
@@ -65,22 +63,6 @@ def file_entries(meta):
     return [e for e in files if isinstance(e, dict) and isinstance(e.get("path"), str)]
 
 
-def validate_meta(report, path, meta, cfg):
-    for schema in (cfg["_common"], cfg["_specific"]):
-        for e in jsonschema.Draft202012Validator(schema).iter_errors(meta):
-            report.err(f"{path}: {'/'.join(map(str, e.path)) or '<root>'}: {e.message}")
-    allowed = set(cfg["_common"]["properties"]) | set(cfg["_specific"].get("properties", {}))
-    for k in sorted(set(meta) - allowed):
-        report.err(f"{path}: unknown field '{k}'")
-
-
-def check_replaced_by(report, repo, path, meta):
-    dep = meta.get("deprecated")
-    rb = dep.get("replacedBy") if isinstance(dep, dict) else None
-    if rb and not (rb.endswith(META_SUFFIX) and Path(repo, rb).is_file()):
-        report.err(f"{path}: replacedBy '{rb}' is not an existing meta file")
-
-
 UTF8_BOM = b"\xef\xbb\xbf"
 # longest first: the UTF-32 LE BOM starts with the UTF-16 LE BOM
 BOMS = [
@@ -97,13 +79,6 @@ def bom(path):
     with open(path, "rb") as f:
         head = f.read(4)
     return next((name for b, name in BOMS if head.startswith(b)), None)
-
-
-def check_bom(report, path, repo="."):
-    """Error if the repo-relative file starts with a BOM."""
-    name = bom(Path(repo, path))
-    if name:
-        report.err(f"{path}: starts with a {name} byte order mark (BOM); remove it")
 
 
 def strip_bom(report, path, repo="."):

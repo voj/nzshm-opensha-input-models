@@ -58,8 +58,9 @@ def test_override_turns_immutability_into_warnings(repo, monkeypatch, capsys):
     monkeypatch.setenv("ALLOW_MODEL_CHANGES", "true")
     (repo.path / "models/faultModels/existing.csv").write_text("changed\n")
     (repo.path / "models/deformationModels/existing_dm.csv").unlink()
+    (repo.path / "models/deformationModels/existing_dm.meta.json").unlink()
     assert run(repo, monkeypatch) == 0
-    assert capsys.readouterr().out.count("(allowed by modify_models)") == 2
+    assert capsys.readouterr().out.count("(allowed by modify_models)") == 3
 
 
 def test_changes_outside_models_need_label(repo, monkeypatch, capsys):
@@ -71,79 +72,24 @@ def test_changes_outside_models_need_label(repo, monkeypatch, capsys):
     assert run(repo, monkeypatch) == 0
 
 
-def test_meta_mutable_fields(repo, monkeypatch, capsys):
+def test_meta_files_are_immutable_unless_overridden(repo, monkeypatch, capsys):
     m = "models/faultModels/existing.meta.json"
     data = repo.read_json(m)
     data["owner"] = "someone"
     data["deprecated"] = {"date": "2026-11", "reason": "old"}
     repo.write_json(m, data)
-    assert run(repo, monkeypatch) == 0, errors(capsys)
-
-    data["deprecated"]["reason"] = "older"
-    repo.write_json(m, data)
-    assert run(repo, monkeypatch, base="HEAD~1") == 0, errors(capsys)
-
-
-@pytest.mark.parametrize("field, value", [("description", "new"), ("files", []), ("crustal", False)])
-def test_meta_immutable_fields(repo, monkeypatch, capsys, field, value):
-    m = "models/faultModels/existing.meta.json"
-    data = repo.read_json(m)
-    data[field] = value
-    repo.write_json(m, data)
     assert run(repo, monkeypatch) == 1
-    assert any(f"field '{field}' is immutable" in e for e in errors(capsys))
+    assert errors(capsys) == [f"ERROR: {m}: existing files under models/ are immutable (status M, mode 100644->100644)"]
 
-
-def test_meta_formatting_change_is_ok(repo, monkeypatch, capsys):
-    m = repo.path / "models/faultModels/existing.meta.json"
-    m.write_text(m.read_text().replace("\n", "").replace("  ", ""))
-    assert run(repo, monkeypatch) == 0, errors(capsys)
-
-
-def test_modified_meta_schema_checked(repo, monkeypatch, capsys):
-    m = "models/faultModels/existing.meta.json"
-    data = repo.read_json(m)
-    data["deprecated"] = {"date": "soon", "reason": "r", "replacedBy": "models/x.meta.json"}
-    repo.write_json(m, data)
-    assert run(repo, monkeypatch) == 1
-    errs = errors(capsys)
-    assert any("deprecated/date" in e for e in errs)
-    assert any("replacedBy" in e for e in errs)
+    monkeypatch.setenv("ALLOW_MODEL_CHANGES", "true")
+    assert run(repo, monkeypatch) == 0
 
 
 def test_unlisted_file(repo, monkeypatch, capsys):
     repo.add_model("new")
     repo.write("models/faultModels/stray.csv", "s\n")
     assert run(repo, monkeypatch) == 1
-    assert errors(capsys) == ["ERROR: models/faultModels/stray.csv: not listed in any new meta file"]
-
-
-def test_new_meta_must_not_claim_existing_file(repo, monkeypatch, capsys):
-    m = repo.add_model("new")
-    data = repo.read_json(m)
-    data["files"].append({"path": "existing.csv", "sha256": data["files"][0]["sha256"]})
-    repo.write_json(m, data)
-    assert run(repo, monkeypatch) == 1
-    assert any("existing.csv is not new" in e for e in errors(capsys))
-
-
-def test_file_claimed_twice(repo, monkeypatch, capsys):
-    a = repo.add_model("a")
-    b = repo.add_model("b")
-    data = repo.read_json(b)
-    data["files"] = repo.read_json(a)["files"]
-    repo.write_json(b, data)
-    assert run(repo, monkeypatch) == 1
-    errs = errors(capsys)
-    assert any("a.csv already listed by" in e for e in errs)
-    assert any("b.csv: not listed" in e for e in errs)
-
-
-def test_sha_mismatch(repo, monkeypatch, capsys):
-    repo.add_model("new")
-    repo.write("models/faultModels/new.csv", "tampered\n")
-    assert run(repo, monkeypatch) == 1
-    assert any("sha256 mismatch" in e for e in errors(capsys))
+    assert errors(capsys) == ["ERROR: models/faultModels/stray.csv: not listed in any meta file"]
 
 
 def test_invalid_json(repo, monkeypatch, capsys):
@@ -152,24 +98,45 @@ def test_invalid_json(repo, monkeypatch, capsys):
     assert any("invalid JSON" in e for e in errors(capsys))
 
 
-def test_bom_rejected(repo, monkeypatch, capsys):
-    repo.add_model("new", files={"new.csv": b"\xef\xbb\xbfa\n"})
+@pytest.mark.parametrize("folder, file, other", [
+    # new file vs existing file
+    ("models/faultModels", "Existing.csv", "models/faultModels/existing.csv"),
+    # new folder vs existing folder
+    ("models/faultModels/Sub", "a.csv", "models/faultModels/sub"),
+    # new file vs existing folder
+    ("models/faultModels", "SUB", "models/faultModels/sub"),
+])
+def test_case_collision_with_existing(repo, monkeypatch, capsys, folder, file, other):
+    repo.add_model("b", folder="models/faultModels/sub")
+    repo.commit("base2")
+    base = git(repo.path, "rev-parse", "HEAD").strip()
+    repo.add_model("a", folder=folder, files={file: "x\n"})
+    assert run(repo, monkeypatch, base=base) == 1
+    errs = errors(capsys)
+    assert any(e.startswith(f"ERROR: {folder}/{file}:") and f"collides with {other}" in e for e in errs), errs
+
+
+def test_case_collision_between_new_files(repo, monkeypatch, capsys):
+    repo.add_model("a", files={"x.csv": "x\n"})
+    repo.add_model("b", files={"X.csv": "x\n"})
     assert run(repo, monkeypatch) == 1
-    assert any("new.csv: starts with a UTF-8 byte order mark" in e for e in errors(capsys))
+    assert sum("collides with" in e for e in errors(capsys)) == 1
 
 
-def test_case_collision(repo, monkeypatch, capsys):
-    repo.add_model("new", files={"Existing.csv": "x\n"})
-    assert run(repo, monkeypatch) == 1
-    assert any("collides with" in e for e in errors(capsys))
-
+def test_existing_collisions_ignored(repo, monkeypatch, capsys):
+    """Collisions among files already on the base branch aren't this PR's problem."""
+    repo.write("models/faultModels/old.csv.meta.json", "{}")
+    repo.write("models/faultModels/OLD.csv.meta.json", "{}")
+    monkeypatch.setenv("ALLOW_NON_MODEL_CHANGES", "true")
+    repo.commit("legacy clash")
+    base = git(repo.path, "rev-parse", "HEAD").strip()
+    repo.add_model("new")
+    assert run(repo, monkeypatch, base=base) == 0, errors(capsys)
 
 def test_unconfigured_model_folder(repo, monkeypatch, capsys):
     repo.write("models/newType/x.csv", "x\n")
     assert run(repo, monkeypatch) == 1
-    errs = errors(capsys)
-    assert any("models/newType: no config" in e for e in errs)
-    assert any("not inside a configured model folder" in e for e in errs)
+    assert errors(capsys) == ["ERROR: models/newType/x.csv: not inside a configured model folder"]
 
 
 def test_file_directly_in_models(repo, monkeypatch, capsys):
@@ -211,18 +178,154 @@ def test_validation_skipped_when_other_errors(repo, monkeypatch, capsys, jar):
 
 
 def test_rules_come_from_rules_dir(repo, monkeypatch, capsys, tmp_path):
-    """A PR that loosens its own schema is still checked against the rules checkout."""
+    """A PR that loosens its own rules is still checked against the rules checkout."""
     import shutil
     rules = tmp_path / "rules"
     shutil.copytree(repo.path / "config", rules / "config")
     monkeypatch.setenv("ALLOW_NON_MODEL_CHANGES", "true")
-    p = "config/schema/meta.schema.json"
-    schema = repo.read_json(p)
-    schema["required"] = []
-    repo.write_json(p, schema)
-    m = repo.add_model("new")
-    data = repo.read_json(m)
-    del data["provenance"]
-    repo.write_json(m, data)
+    repo.write("models/newType/x.csv", "x\n")
+    repo.write_json("config/models/newType.json", {"name": "New", "path": "newType", "validation": None})
+    assert run(repo, monkeypatch) == 1  # still fails: x.csv is not listed
+    capsys.readouterr()
+    repo.add_model("x", folder="models/newType", files={"x.csv": "x\n"})
+    assert run(repo, monkeypatch) == 0, errors(capsys)
     assert run(repo, monkeypatch, rules=rules) == 1
-    assert any("provenance" in e for e in errors(capsys))
+    assert any("newType/x.csv: not inside a configured model folder" in e for e in errors(capsys))
+
+
+@pytest.fixture
+def validating_base(repo, monkeypatch):
+    """Commit a validation command for both model types; returns that commit as base."""
+    repo.set_validation("faultModels", VALIDATE)
+    repo.set_validation("deformationModels", VALIDATE)
+    repo.commit("config")
+    monkeypatch.setenv("ALLOW_MODEL_CHANGES", "true")
+    return git(repo.path, "rev-parse", "HEAD").strip()
+
+
+def ran(out):
+    return sorted(line.split()[-2] for line in out.splitlines() if line.startswith("running:"))
+
+
+def test_changed_data_file_validates_its_model(repo, monkeypatch, capsys, jar, validating_base):
+    repo.write("models/faultModels/existing.csv", "changed\n")
+    assert run(repo, monkeypatch, base=validating_base, jar=jar) == 0, errors(capsys)
+    assert ran(capsys.readouterr().out) == ["models/faultModels/existing.meta.json"]
+
+
+def test_changed_meta_is_validated(repo, monkeypatch, capsys, jar, validating_base):
+    m = "models/faultModels/existing.meta.json"
+    data = repo.read_json(m)
+    data["crustal"] = False
+    repo.write_json(m, data)
+    assert run(repo, monkeypatch, base=validating_base, jar=jar) == 1
+    assert errors(capsys) == [f"ERROR: {m}: validation failed"]
+
+
+def test_new_and_changed_models_validated_once(repo, monkeypatch, capsys, jar, validating_base):
+    repo.add_model("new")
+    repo.write("models/deformationModels/existing_dm.csv", "changed\n")
+    m = "models/deformationModels/existing_dm.meta.json"
+    data = repo.read_json(m)
+    data["owner"] = "someone"
+    repo.write_json(m, data)
+    assert run(repo, monkeypatch, base=validating_base, jar=jar) == 0, errors(capsys)
+    assert ran(capsys.readouterr().out) == [m, "models/faultModels/new.meta.json"]
+
+
+def test_legacy_sidecar_meta(repo, monkeypatch, capsys, jar, validating_base):
+    """Older models have no files list: x.csv belongs to x.csv.meta.json."""
+    repo.write("models/faultModels/legacy.csv", "l\n")
+    repo.write_json("models/faultModels/legacy.csv.meta.json", {"modelName": "legacy", "crustal": True})
+    repo.commit("legacy")
+    base = git(repo.path, "rev-parse", "HEAD").strip()
+    repo.write("models/faultModels/legacy.csv", "changed\n")
+    assert run(repo, monkeypatch, base=base, jar=jar) == 0, errors(capsys)
+    assert ran(capsys.readouterr().out) == ["models/faultModels/legacy.csv.meta.json"]
+
+
+def test_unlisted_changed_file_warns(repo, monkeypatch, capsys, jar, validating_base):
+    repo.write("models/faultModels/orphan.csv", "o\n")
+    monkeypatch.setenv("ALLOW_NON_MODEL_CHANGES", "true")
+    repo.commit("orphan")  # bypasses the listing rule: committed straight to the base
+    base = git(repo.path, "rev-parse", "HEAD").strip()
+    repo.write("models/faultModels/orphan.csv", "changed\n")
+    assert run(repo, monkeypatch, base=base, jar=jar) == 0
+    out = capsys.readouterr().out
+    assert "orphan.csv: changed, but no meta file lists it; not validated" in out
+    assert ran(out) == []
+
+
+def test_deleted_model_not_validated(repo, monkeypatch, capsys, jar, validating_base):
+    (repo.path / "models/faultModels/existing.csv").unlink()
+    (repo.path / "models/faultModels/existing.meta.json").unlink()
+    assert run(repo, monkeypatch, base=validating_base, jar=jar) == 0, errors(capsys)
+    assert ran(capsys.readouterr().out) == []
+
+
+def test_changed_models_not_validated_without_override(repo, monkeypatch, capsys, jar, validating_base):
+    monkeypatch.delenv("ALLOW_MODEL_CHANGES")
+    repo.write("models/faultModels/existing.csv", "changed\n")
+    assert run(repo, monkeypatch, base=validating_base, jar=jar) == 1
+    assert ran(capsys.readouterr().out) == []
+
+
+EXISTING_META = "models/faultModels/existing.meta.json"
+
+
+def list_in_existing(repo, name):
+    data = repo.read_json(EXISTING_META)
+    data["files"].append({"path": name})
+    repo.write_json(EXISTING_META, data)
+
+
+def test_modified_meta_may_list_new_and_existing_files(repo, monkeypatch, capsys):
+    monkeypatch.setenv("ALLOW_MODEL_CHANGES", "true")
+    repo.write("models/faultModels/extra.csv", "x\n")
+    list_in_existing(repo, "extra.csv")
+    assert run(repo, monkeypatch) == 0, errors(capsys)
+
+
+def test_modified_meta_lists_missing_file(repo, monkeypatch, capsys):
+    monkeypatch.setenv("ALLOW_MODEL_CHANGES", "true")
+    list_in_existing(repo, "missing.csv")
+    assert run(repo, monkeypatch) == 1
+    assert errors(capsys) == [f"ERROR: {EXISTING_META}: listed file models/faultModels/missing.csv not found"]
+
+
+@pytest.mark.parametrize("content", [b"{nope", b"\xff\xfe{\x00"])
+def test_modified_meta_unreadable(repo, monkeypatch, capsys, content):
+    monkeypatch.setenv("ALLOW_MODEL_CHANGES", "true")
+    repo.write(EXISTING_META, content)
+    assert run(repo, monkeypatch) == 1
+    assert any(f"{EXISTING_META}: invalid JSON" in e for e in errors(capsys))
+
+
+def test_deleted_data_file_still_listed(repo, monkeypatch, capsys):
+    monkeypatch.setenv("ALLOW_MODEL_CHANGES", "true")
+    (repo.path / "models/faultModels/existing.csv").unlink()
+    assert run(repo, monkeypatch) == 1
+    assert errors(capsys) == [f"ERROR: {EXISTING_META}: listed file models/faultModels/existing.csv not found"]
+
+
+def test_metas_must_not_share_files(repo, monkeypatch, capsys):
+    """A new meta may not list a file that an untouched meta already lists."""
+    m = repo.add_model("new", files={"existing.csv": "existing,data\n"})
+    assert run(repo, monkeypatch) == 1
+    assert errors(capsys) == [
+        f"ERROR: {m}: listed file models/faultModels/existing.csv is also listed by {EXISTING_META}"
+    ]
+
+
+def test_new_meta_may_list_unowned_existing_file(repo, monkeypatch, capsys):
+    repo.write("models/faultModels/orphan.csv", "o\n")
+    repo.commit("orphan")
+    base = git(repo.path, "rev-parse", "HEAD").strip()
+    repo.add_model("new", files={"orphan.csv": "o\n"})
+    assert run(repo, monkeypatch, base=base) == 0, errors(capsys)
+
+
+def test_bom_accepted(repo, monkeypatch, capsys):
+    m = repo.add_model("new", files={"new.csv": b"\xef\xbb\xbfa\n"})
+    repo.write(m, b"\xef\xbb\xbf" + (repo.path / m).read_bytes())
+    assert run(repo, monkeypatch) == 0, errors(capsys)

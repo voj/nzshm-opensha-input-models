@@ -26,21 +26,6 @@ def test_fills_checksums(repo, report):
     assert files[1]["sha256"] == sha256(repo.path / "models/faultModels/sub/b.txt")
 
 
-def test_check_mode_does_not_write(repo, report):
-    m = repo.add_model("new", with_sha=False)
-    before = (repo.path / m).read_bytes()
-    process(report, [str(repo.path / m)], check=True)
-    assert (repo.path / m).read_bytes() == before
-    assert any("sha256 missing" in e for e in report.errors)
-
-
-def test_check_mode_detects_mismatch(repo, report):
-    m = repo.add_model("new")
-    repo.write("models/faultModels/new.csv", "changed\n")
-    process(report, [str(repo.path / m)], check=True)
-    assert any("sha256 mismatch" in e for e in report.errors)
-
-
 def test_untouched_file_keeps_formatting(repo, report):
     m = repo.add_model("new")
     compact = (repo.path / m).read_text().replace("\n", "").replace("  ", "")
@@ -86,21 +71,11 @@ def test_bad_inputs(repo, report, tmp_path):
     assert "missing.meta.json: not found" in joined
 
 
-def test_schema_errors_reported(repo, report):
-    m = repo.add_model("new", date="yesterday")
-    process(report, [str(repo.path / m)])
-    assert any("date" in e for e in report.errors)
-
-
-def test_bom_rejected_and_stripped(repo, report):
+def test_bom_stripped(repo, report):
     m = repo.add_model("new", files={"a.csv": b"\xef\xbb\xbfa\n"}, with_sha=False)
     meta_file = repo.path / m
     meta_file.write_bytes(b"\xef\xbb\xbf" + meta_file.read_bytes())
 
-    process(report, [str(meta_file)])
-    assert any("BOM" in e for e in report.errors)
-
-    report.errors.clear()
     process(report, [str(meta_file)], remove_bom=True)
     assert report.errors == []
     assert (repo.path / "models/faultModels/a.csv").read_bytes() == b"a\n"
@@ -116,8 +91,15 @@ def test_validation_runs_only_without_errors(repo, report, jar):
     assert report.errors == [f"{bad}: validation failed"]
 
 
+def test_wrong_checksum_is_replaced(repo, report):
+    m = repo.add_model("new")
+    repo.write("models/faultModels/new.csv", "changed\n")
+    process(report, [str(repo.path / m)])
+    assert report.errors == []
+    assert repo.read_json(m)["files"][0]["sha256"] == sha256(repo.path / "models/faultModels/new.csv")
+
+
 def test_cli(repo, monkeypatch):
-    m = repo.add_model("new", with_sha=False)
-    assert run_cli(monkeypatch, "--check", str(repo.path / m)) == 1
-    assert run_cli(monkeypatch, str(repo.path / m)) == 0
-    assert run_cli(monkeypatch, "--check", str(repo.path / m)) == 0
+    m = repo.add_model("new", files={"new.csv": b"\xef\xbb\xbfa\n"}, with_sha=False)
+    assert run_cli(monkeypatch, "--strip-bom", str(repo.path / m)) == 0
+    assert "sha256" in repo.read_json(m)["files"][0]

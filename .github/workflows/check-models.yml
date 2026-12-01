@@ -23,7 +23,7 @@ jobs:
     name: check-models
     runs-on: ubuntu-latest
     steps:
-      # rules (script, configs, schemas) come from the base branch so a PR can't relax them
+      # rules (script, configs) come from the base branch so a PR can't relax them
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.BASE }}
