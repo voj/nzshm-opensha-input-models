@@ -1,4 +1,7 @@
 {
   "description": "geodetic, no geological prior constraint, uniform std-dev 2010",
-  "compatibility": "rupture set RmlsZTo4NTkuMDM2Z2Rw"
+  "compatibility": "rupture set RmlsZTo4NTkuMDM2Z2Rw",
+  "files": {
+    "slip_deficit_rates_no_prior_uniform-stddev_2010_RmlsZTo4NTkuMDM2Z2Rw.dat": "50183da1691603bf46b0f35764bf299fc6a588699f7a9f5945b721aad1735834"
+  }
 }

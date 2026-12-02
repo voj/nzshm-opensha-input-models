@@ -1,4 +1,7 @@
 {
   "description": "geodetic, prior geological constraint, 2010, offshore rates from geologic",
-  "compatibility": "rupture set RmlsZTo4NTkuMDM2Z2Rw"
+  "compatibility": "rupture set RmlsZTo4NTkuMDM2Z2Rw",
+  "files": {
+    "slip_deficit_rates_with_prior_2010_RmlsZTo4NTkuMDM2Z2Rw_offshore_swap.dat": "1201366425b992b497d32bf4ce7a98220617df78271948e3d19c75da70796cfd"
+  }
 }

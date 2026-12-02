@@ -1,4 +1,7 @@
 {
   "description": "geodetic, prior geological constraint, D90, offshore rates from geologic",
-  "compatibility": "rupture set RmlsZTozMDMuMEJCOVVY"
+  "compatibility": "rupture set RmlsZTozMDMuMEJCOVVY",
+  "files": {
+    "slip_deficit_rates_with_prior_D90_RmlsZTozMDMuMEJCOVVY_offshore_swap.dat": "7df5a22fb0d602c6ecb06be4ad562ac0991ceef67db5f42f64f141a30ee842dd"
+  }
 }

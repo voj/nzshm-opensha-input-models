@@ -1,4 +1,7 @@
 {
   "description": "geodetic, prior geological constraint",
-  "compatibility": "rupture set RmlsZToxMDAwODc="
+  "compatibility": "rupture set RmlsZToxMDAwODc=",
+  "files": {
+    "slip_deficit_rates_with_prior_correcteduncert_NZSHM22_RuptureSet-UnVwdHVyZUdlbmVyYXRpb25UYXNrOjEwMDAzOA==.dat": "d808dd1058076a3b1c80dc3b3d6a0d561b24758a8ed34e15f005b7a29709f7ed"
+  }
 }

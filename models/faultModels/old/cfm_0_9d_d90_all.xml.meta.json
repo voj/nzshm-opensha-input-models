@@ -1,5 +1,9 @@
 {
   "modelName": "CFM 0.9revD all NZ faults, depth 90, with shallower TVZ depths",
   "crustal": true,
-  "partition": "CRUSTAL"
+  "partition": "CRUSTAL",
+  "files": {
+    "cfm_0_9d_d90_all.xml": "5519aa6a7acd26c0354137c22e7c7a457ff22946866295af10042925febddb43",
+    "cfm_0_9d_d90_all.xml.FaultsByNameAlt.txt": "cb9df4419606c20825026bc5ad3ba9e2388ce349649742c57370d5b7472d760d"
+  }
 }

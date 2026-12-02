@@ -1,5 +1,8 @@
 {
   "modelName": "CFM 0.3 sans TVZ",
   "crustal": true,
-  "partition": "CRUSTAL"
+  "partition": "CRUSTAL",
+  "files": {
+    "SANSTVZ2_crustal_opensha.xml": "75d427f4bd6fe6d2158ddec50489e97aff7c76cf7e059afb0d031d19332a794f"
+  }
 }

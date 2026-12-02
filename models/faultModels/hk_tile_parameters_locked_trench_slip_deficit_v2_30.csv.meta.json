@@ -2,5 +2,8 @@
   "modelName": "Hikurangi, Kermadec to Louisville ridge, 30km - with slip deficit smoothed near East Cape and locked near trench.",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "HIKURANGI"
+  "partition": "HIKURANGI",
+  "files": {
+    "hk_tile_parameters_locked_trench_slip_deficit_v2_30.csv": "ac692f768bfe1cdc372e8b4a524772567da075a3a4b8b3b31faea8a9f2968062"
+  }
 }

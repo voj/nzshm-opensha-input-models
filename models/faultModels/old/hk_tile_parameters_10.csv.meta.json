@@ -2,5 +2,8 @@
   "modelName": "Hikurangi,Kermadec 10km",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "HIKURANGI"
+  "partition": "HIKURANGI",
+  "files": {
+    "hk_tile_parameters_10.csv": "658133379c0f2a934ef38a41ddc3ceaeb1a92c2ff3600f342d3477a01389c5e9"
+  }
 }

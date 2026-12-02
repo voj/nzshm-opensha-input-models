@@ -1,4 +1,7 @@
 {
   "description": "Hikurangi, Kermadec to Louisville ridge, 30km - correlated noise perturbed1",
-  "compatibility": "FaultModel SBD_0_2_HKR_LR_30 and the next three deprecated ones"
+  "compatibility": "FaultModel SBD_0_2_HKR_LR_30 and the next three deprecated ones",
+  "files": {
+    "dm_hk_trenchcreeping_exp_perturbation1.csv": "ca9ade16fd16ada60790134a693beb9557b74affca25fc033d1b071e4bdd7852"
+  }
 }

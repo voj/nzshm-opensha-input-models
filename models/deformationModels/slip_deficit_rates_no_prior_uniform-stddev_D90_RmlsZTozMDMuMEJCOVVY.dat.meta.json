@@ -1,4 +1,7 @@
 {
   "description": "geodetic, no geological prior constraint, uniform std-dev D90",
-  "compatibility": "rupture set RmlsZTozMDMuMEJCOVVY"
+  "compatibility": "rupture set RmlsZTozMDMuMEJCOVVY",
+  "files": {
+    "slip_deficit_rates_no_prior_uniform-stddev_D90_RmlsZTozMDMuMEJCOVVY.dat": "53cee07a9688f2c91ca9f016fb6b8523a2b282de9ea79975b4c67906c8a9806a"
+  }
 }

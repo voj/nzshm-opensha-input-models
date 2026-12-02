@@ -2,5 +2,8 @@
   "modelName": "2022 trench-creeping model, but trimmed at 25.5 S (actual Louisville Ridge) - Sept 2026",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "HIKURANGI"
+  "partition": "HIKURANGI",
+  "files": {
+    "hk_tile_parameters_creeping_trench_slip_deficit_v2a_30_trimmed.csv": "a52b84909ccb2a707f5d0c34954ddce04c86bc2311455d392769623c74e1bcd8"
+  }
 }

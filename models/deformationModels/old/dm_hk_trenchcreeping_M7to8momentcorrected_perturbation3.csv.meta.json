@@ -1,4 +1,7 @@
 {
   "description": "Hikurangi, Kermadec to Louisville ridge, 30km - M7 to M8 corrected with slip deficit smoothed near east cape perturbed3",
-  "compatibility": "FaultModel SBD_0_2_HKR_LR_30 and the next three deprecated ones, min mag 8"
+  "compatibility": "FaultModel SBD_0_2_HKR_LR_30 and the next three deprecated ones, min mag 8",
+  "files": {
+    "dm_hk_trenchcreeping_M7to8momentcorrected_perturbation3.csv": "c34936329379f85c8075c95fe642ce97f851f99d03596e3900d75ac2650f2e17"
+  }
 }

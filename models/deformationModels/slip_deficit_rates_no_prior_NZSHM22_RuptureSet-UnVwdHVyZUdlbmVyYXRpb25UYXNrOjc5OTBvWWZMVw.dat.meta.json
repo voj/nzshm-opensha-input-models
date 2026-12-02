@@ -1,4 +1,7 @@
 {
   "description": "geodetic, no geological prior constraint, 2022",
-  "compatibility": "rupture set RmlsZToyMjE4My4wUGVpWGE="
+  "compatibility": "rupture set RmlsZToyMjE4My4wUGVpWGE=",
+  "files": {
+    "slip_deficit_rates_no_prior_NZSHM22_RuptureSet-UnVwdHVyZUdlbmVyYXRpb25UYXNrOjc5OTBvWWZMVw.dat": "f5bdaf7d29720aef4aa446b955ff3162d752e1d686002176d98b3af946395f66"
+  }
 }
