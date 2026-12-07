@@ -43,12 +43,14 @@ Status: agreed, not yet implemented. Each requirement has an ID so we can check 
 
 - **V1** A config file in the repo specifies:
   - the S3 URL of the validator jar (`nzshm-opensha.jar`). The URL is pinned to a version, so the config is the version pin.
-  - the `validationMain`, one global value for all model types.
+  - the `validationMain`, one global value for all model types (currently `nz.cri.gns.NZSHM22.opensha.inputs.ValidateInputs`).
+  - `validationTypes`, mapping each model-type folder name to the validator's type name, e.g. `faultModels` → `fault`.
 - **V2** The jar is public. Downloading it needs no credentials.
 - **V3** Each new dataset, meaning a newly added meta file, is validated by running:
-  `java -jar nzshm-opensha.jar <validationMain> <model-type> <path-to-meta-file>`
+  `java -cp nzshm-opensha.jar <validationMain> <validator-type> file://<absolute-path-to-data-file>`
   - It runs on Java 21.
-  - `<model-type>` is the model-type folder name.
+  - `<validator-type>` is the `validationTypes` entry for the model-type folder. If there is none, validation of that dataset is skipped with a visible warning.
+  - The data file is the meta file's path without `.meta.json`. The validator reads the meta file next to it.
   - A non-zero exit code fails the check.
 - **V4** Only new datasets are validated. Datasets that are modified under a label are not.
 - **V5** If the jar URL is not configured, validation is skipped with a visible warning instead of failing. This applies until the jar exists.

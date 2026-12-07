@@ -182,6 +182,8 @@ def validate_new_datasets(repo, config, ci):
     url = config.get("jarUrl")
     if not url:
         return [], ["V5: jarUrl not configured in model-checks.json, skipping dataset validation"]
+    if not config.get("validationMain"):
+        return [Error(CONFIG, "V1", "jarUrl is set but validationMain is empty")], []
 
     def unavailable(message):
         return ([Error(CONFIG, "V3", message)], []) if ci else ([], [f"V3: {message}, skipping dataset validation"])
@@ -195,15 +197,21 @@ def validate_new_datasets(repo, config, ci):
     except OSError as e:
         return unavailable(f"cannot download {url}: {e}")
 
-    errors = []
+    errors, warnings = [], []
+    types = config.get("validationTypes", {})
     for meta in new_metas:
         model_type = meta.split("/")[1]
-        cmd = [java, "-jar", str(jar), config["validationMain"], model_type, meta]
+        if model_type not in types:
+            warnings.append(f"V3: {meta}: no validationTypes entry for {model_type} in {CONFIG}, skipping dataset validation")
+            continue
+        # The validator takes the data file and reads <data file>.meta.json next to it.
+        data_file = "file://" + (repo.root / meta[: -len(META_SUFFIX)]).resolve().as_posix()
+        cmd = [java, "-cp", str(jar), config["validationMain"], types[model_type], data_file]
         print("Validating:", " ".join(cmd[3:]), flush=True)
         result = subprocess.run(cmd, cwd=repo.root)
         if result.returncode != 0:
             errors.append(Error(meta, "V3", f"validator exited with code {result.returncode}"))
-    return errors, []
+    return errors, warnings
 
 
 def strip_boms(repo, all_files):

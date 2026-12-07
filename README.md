@@ -29,6 +29,7 @@ uv run scripts/check_models.py --strip-bom --add-hashes   # remove BOMs from new
 ```
 
 New datasets are validated with the jar configured in `model-checks.json` (needs Java 21).
+`validationTypes` maps model-type folders to the validator's types; add an entry when adding a new model type.
 `model-checks.json` also lists the legacy files that have no meta file.
 
 To modify existing files, the PR needs the label `can_modify_meta` (meta files only) or `can_modify_model` (all files).

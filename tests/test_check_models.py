@@ -48,7 +48,8 @@ def repo(tmp_path):
     add_dataset(tmp_path, FM, "a.xml", {"a.xml": "<a/>", "a.xml.extra.txt": "extra"})
     write(tmp_path, f"{FM}/legacy.csv", "x,y\n")
     write(tmp_path, "model-checks.json", json.dumps({
-        "jarUrl": "", "validationMain": "Main", "exemptFiles": [f"{FM}/legacy.csv"]}))
+        "jarUrl": "", "validationMain": "Main", "validationTypes": {"faultModels": "fault", "newType": "new"},
+        "exemptFiles": [f"{FM}/legacy.csv"]}))
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-q", "-m", "base")
     git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -296,8 +297,8 @@ def test_validation_runs_for_new_datasets_only(repo, fake_java, jar_url):
     modify_dataset(repo)
     assert rules(repo, "can_modify_model") == []
     args = fake_java.read_text().split()
-    assert args[0] == "-jar" and args[1].endswith(".jar")
-    assert args[2:] == ["Main", "newType", "models/newType/b.csv.meta.json"]
+    assert args[0] == "-cp" and args[1].endswith(".jar")
+    assert args[2:] == ["Main", "new", "file://" + (repo / "models/newType/b.csv").resolve().as_posix()]
     assert len(list((repo / ".cache").glob("*.jar"))) == 1
 
 
@@ -305,6 +306,19 @@ def test_validation_failure(repo, fake_java, jar_url, monkeypatch):
     monkeypatch.setenv("FAKE_JAVA_EXIT", "3")
     add_dataset(repo, FM, "b.csv", {"b.csv": "1"})
     assert rules(repo) == [("V3", f"{FM}/b.csv.meta.json")]
+
+
+def test_validation_skipped_for_unmapped_type(repo, fake_java, jar_url):
+    add_dataset(repo, "models/otherType", "b.csv", {"b.csv": "1"})
+    errors, warnings = run(repo, ci=True)
+    assert errors == [] and "otherType" in warnings[0]
+    assert not fake_java.exists()
+
+
+def test_jar_url_without_validation_main(repo, fake_java, jar_url):
+    set_config(repo, validationMain="")
+    add_dataset(repo, FM, "b.csv", {"b.csv": "1"})
+    assert rules(repo) == [("V1", "model-checks.json")]
 
 
 def test_no_validation_without_new_dataset(repo, fake_java, jar_url):

@@ -1,6 +1,10 @@
 {
-  "jarUrl": "",
-  "validationMain": "",
+  "jarUrl": "https://nzshm-opensha-public-jars.s3.ap-southeast-2.amazonaws.com/nzshm-opensha-all-test-validate-2.jar",
+  "validationMain": "nz.cri.gns.NZSHM22.opensha.inputs.ValidateInputs",
+  "validationTypes": {
+    "faultModels": "fault",
+    "deformationModels": "deformation"
+  },
   "exemptFiles": [
     "models/faultModels/cfm_1_0_dfc0_66_all.xml",
     "models/faultModels/cfm_1_0_dfc0_66_no_tvz.xml",
