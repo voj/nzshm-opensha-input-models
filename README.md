@@ -34,4 +34,4 @@ New datasets are validated with the jar configured in `model-checks.json` (needs
 
 To modify existing files, the PR needs the label `can_modify_meta` (meta files only) or `can_modify_model` (all files).
 
-Run the tests with `uv run pytest`.
+Run the tests with `uv run pytest`. The integration tests download the validator jar and need Java 21; skip them with `uv run pytest -m "not integration"`.

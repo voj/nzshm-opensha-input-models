@@ -50,5 +50,15 @@ jobs:
           python-version: "3.12"
           optional-dependency-groups: dev
 
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: validator-${{ hashFiles('model-checks.json') }}
+
       - name: Run tests
         run: uv run pytest
