@@ -2,5 +2,8 @@
   "modelName": "Hikurangi, Kermadec to Louisville ridge, 30km",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "HIKURANGI"
+  "partition": "HIKURANGI",
+  "files": {
+    "hk_tile_parameters_30-short.csv": "89aaa8beb95f337efb25e73f59dc9bebd2588730d94d7f0482d17a9236531af2"
+  }
 }

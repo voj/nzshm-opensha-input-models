@@ -2,5 +2,8 @@
   "modelName": "Hikurangi, Kermadec to Louisville ridge, 10km - with slip deficit smoothed near east cape",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "HIKURANGI"
+  "partition": "HIKURANGI",
+  "files": {
+    "hk_tile_parameters_10-short-flat-eastcape.csv": "9f2d923beb115608b903a5a79c48c4de492c1fc032de5fa45ce1076563a18263"
+  }
 }

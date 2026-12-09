@@ -1,0 +1,18 @@
+[project]
+name = "nzshm-opensha-input-models"
+version = "0.1.0"
+description = "Checks for the NZSHM input models"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+exclude-newer = "1 week"
+
+[tool.pytest.ini_options]
+pythonpath = ["scripts"]
+testpaths = ["tests"]
+markers = ["integration: runs the real validator jar (needs Java 21 and network)"]

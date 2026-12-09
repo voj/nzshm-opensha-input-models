@@ -1,4 +1,7 @@
 {
   "description": "Hikurangi, Kermadec to Louisville ridge, 30km - with slip deficit smoothed near East Cape and locked near trench.",
-  "compatibility": "FaultModel SBD_0_3_HKR_LR_30"
+  "compatibility": "FaultModel SBD_0_3_HKR_LR_30",
+  "files": {
+    "dm_hk_tile_parameters_locked_trench_slip_deficit_v2_30.csv": "fff4ad27e56a680e7d41f2a6fc39a055eac726d4246a486f332fd9b812380d66"
+  }
 }

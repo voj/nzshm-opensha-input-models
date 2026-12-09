@@ -1,4 +1,7 @@
 {
   "description": "Hikurangi, Kermadec to Louisville ridge, 30km, trench locked, Mmin 8, exponential perturbation 4b",
-  "compatibility": "FaultModel SBD_0_3_HKR_LR_30"
+  "compatibility": "FaultModel SBD_0_3_HKR_LR_30",
+  "files": {
+    "dm_xhk_lockedtrench_Mmin8_exp_perturbation4b.csv": "62278c57222745f39844a08a78567f62207ea1851f99505600b259f62ac29e2e"
+  }
 }

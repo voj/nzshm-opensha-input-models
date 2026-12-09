@@ -2,5 +2,9 @@
   "modelName": "CFM 1.0 sans TVZ faults, with Dfc depths and CFM Domains",
   "crustal": true,
   "tvzDomain": "4",
-  "partition": "CRUSTAL"
+  "partition": "CRUSTAL",
+  "files": {
+    "cfm_1_0A_no_tvz.xml": "06ed16b4d3e03db7ed508b8e7ea345936722778589299b8b347c11056f27dee8",
+    "cfm_1_0A_no_tvz.xml.FaultsByNameAlt.txt": "20150c0bb5fc490e54461c7e84ef06aabd03558c349eb59f1807c0dd57776950"
+  }
 }

@@ -1,4 +1,7 @@
 {
   "description": "2022 trench-locked model, but trimmed at 25.5 S (actual Louisville Ridge) - Sept 2026",
-  "compatibility": "FaultModel SBD_HKR_TL_30_TRIM"
+  "compatibility": "FaultModel SBD_HKR_TL_30_TRIM",
+  "files": {
+    "dm_hk_tile_parameters_locked_trench_slip_deficit_v2_30_trimmed.csv": "c58abedf8ef7da4506cea18f105a4e0a972258ad611014f67f757268c3f74a4c"
+  }
 }

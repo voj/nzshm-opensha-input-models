@@ -1,4 +1,7 @@
 {
   "description": "Hikurangi, Kermadec to Louisville ridge, 30km - Locked Trench Perturbed v1",
-  "compatibility": "FaultModel SBD_0_2_HKR_LR_30 and the next three deprecated ones"
+  "compatibility": "FaultModel SBD_0_2_HKR_LR_30 and the next three deprecated ones",
+  "files": {
+    "dm_hk_tile_parameters_locked_trench_slip_deficit_v2_30_PERTURBED.csv": "c5141d344c9c1fcbb48af23f7ca5038ba328ee6ea2310343e2a9aa3f6ee57ec6"
+  }
 }

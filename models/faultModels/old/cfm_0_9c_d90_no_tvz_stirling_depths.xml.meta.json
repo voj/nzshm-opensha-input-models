@@ -1,5 +1,9 @@
 {
   "modelName": "CFM 0.9revC sans TVZ, 2010 Stirling depth",
   "crustal": true,
-  "partition": "CRUSTAL"
+  "partition": "CRUSTAL",
+  "files": {
+    "cfm_0_9c_d90_no_tvz_stirling_depths.xml": "4baf9441d83ba318f80cf2a9ea63165ceeed1541289986996648bef3b8219626",
+    "cfm_0_9c_d90_no_tvz_stirling_depths.xml.FaultsByNameAlt.txt": "99f5e2ff4214f1894e2a1606c1c28802190acbadf42b301856205f531e657d57"
+  }
 }

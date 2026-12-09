@@ -1,4 +1,7 @@
 {
   "description": "Puysegur 0.4",
-  "compatibility": "aust-pacific convergence, 0.4 coupling"
+  "compatibility": "aust-pacific convergence, 0.4 coupling",
+  "files": {
+    "dm_puysegur_tiles_30km_maxd60km_austpaci_0pt4coupled_notrand.csv": "59da44245b193918c47e3b7694e790e462e7dda5ce4906d6d2284f09a293ec76"
+  }
 }

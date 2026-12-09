@@ -1,5 +1,9 @@
 {
   "modelName": "CFM 0.9revC sans TVZ, depth 90",
   "crustal": true,
-  "partition": "CRUSTAL"
+  "partition": "CRUSTAL",
+  "files": {
+    "cfm_0_9c_d90_no_tvz.xml": "48d2d7a0fbf18b3c9ed10e517be858bee523893c364846b07052757b9ef2157c",
+    "cfm_0_9c_d90_no_tvz.xml.FaultsByNameAlt.txt": "99f5e2ff4214f1894e2a1606c1c28802190acbadf42b301856205f531e657d57"
+  }
 }

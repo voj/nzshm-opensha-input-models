@@ -2,5 +2,8 @@
   "modelName": "2022 trench-locked model, but trimmed at 25.5 S (actual Louisville Ridge) - Sept 2026",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "HIKURANGI"
+  "partition": "HIKURANGI",
+  "files": {
+    "hk_tile_parameters_locked_trench_slip_deficit_v2_30_trimmed.csv": "0eee279c39de5954ed0aa16abd5530f165c2d6503b1f162981b8d715ceca8feb"
+  }
 }

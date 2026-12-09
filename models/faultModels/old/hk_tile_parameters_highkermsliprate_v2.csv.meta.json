@@ -2,5 +2,8 @@
   "modelName": "Hikurangi, Kermadec to Louisville ridge, 30km - higher overall slip rates, aka Kermits revenge",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "HIKURANGI"
+  "partition": "HIKURANGI",
+  "files": {
+    "hk_tile_parameters_highkermsliprate_v2.csv": "0504ebb1f3f58b54b21ca845ca25dd674337906292c1acb08a4b9a44b554df0a"
+  }
 }

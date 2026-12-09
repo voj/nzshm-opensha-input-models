@@ -2,5 +2,8 @@
   "modelName": "Puysegur, 15km, 50% coupling, corrected dip direction",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "PUYSEGUR"
+  "partition": "PUYSEGUR",
+  "files": {
+    "puysegur_tiles_15km_maxd60km_halfcoupled_dipcorr.csv": "5f2798b496e27007b02ef88eb2f038aa9b1b5eb3f91e9ca95174542cac399ecc"
+  }
 }

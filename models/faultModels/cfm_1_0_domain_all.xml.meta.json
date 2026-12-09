@@ -2,5 +2,9 @@
   "modelName": "CFM 1.0 all NZ faults, with Dfc depths and CFM Domains",
   "crustal": true,
   "tvzDomain": "4",
-  "partition": "CRUSTAL"
+  "partition": "CRUSTAL",
+  "files": {
+    "cfm_1_0_domain_all.xml": "f6b7e43172c9ecc3f10d9096f3489610b06d7ce4976ad2c634b226322280cceb",
+    "cfm_1_0_domain_all.xml.FaultsByNameAlt.txt": "b38631895c52eeb3953d8d87cf1fd38e9c28da9cba640ab886a7694bb5e5bee8"
+  }
 }

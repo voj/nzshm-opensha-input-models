@@ -1,0 +1,64 @@
+name: Check models
+
+# Checks docs/immutability-requirements.md. Make `check-models` and `test` required status checks for main.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+jobs:
+  check-models:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # needs origin/main for the merge-base
+
+      - uses: GNS-Science/nshm-github-actions/.github/actions/python-install-uv@main
+        with:
+          python-version: "3.12"
+          install-dependencies: "false"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: validator-${{ hashFiles('model-checks.json') }}
+
+      - name: Check models
+        env:
+          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          args=()
+          while IFS= read -r label; do
+            [ -n "$label" ] && args+=(--label "$label")
+          done < <(jq -r '.[]' <<< "$LABELS")
+          uv run scripts/check_models.py "${args[@]}"
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: GNS-Science/nshm-github-actions/.github/actions/python-install-uv@main
+        with:
+          python-version: "3.12"
+          optional-dependency-groups: dev
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: validator-${{ hashFiles('model-checks.json') }}
+
+      - name: Run tests
+        run: uv run pytest

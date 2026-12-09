@@ -2,5 +2,8 @@
   "modelName": "Puysegur, 30km, 50% coupling",
   "crustal": false,
   "parentSectionId": 10000,
-  "partition": "PUYSEGUR"
+  "partition": "PUYSEGUR",
+  "files": {
+    "puysegur_tiles_30km_maxd60km_halfcoupled.csv": "847b52526d32784044afd8d210e5d4711c9798a6b99b10194a88aa1ee5cd0ffe"
+  }
 }

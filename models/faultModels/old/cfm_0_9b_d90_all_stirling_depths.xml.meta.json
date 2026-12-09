@@ -1,5 +1,8 @@
 {
   "modelName": "CFM 0.9revB all NZ faults, 2010 Stirling depth",
   "crustal": true,
-  "partition": "CRUSTAL"
+  "partition": "CRUSTAL",
+  "files": {
+    "cfm_0_9b_d90_all_stirling_depths.xml": "ddfad7d47e9f55395ae6fabfb06c07d50c3a008f9c30bd690bf96e49a63ef873"
+  }
 }
